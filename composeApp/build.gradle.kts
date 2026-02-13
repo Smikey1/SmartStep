@@ -1,4 +1,8 @@
+import com.android.build.gradle.ProguardFiles.getDefaultProguardFile
+import com.android.build.gradle.internal.cxx.configure.gradleLocalProperties
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type
+import com.codingfeline.buildkonfig.gradle.BuildKonfigExtension
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -10,6 +14,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.buildkonfig)
 }
 
 kotlin {
@@ -18,7 +23,13 @@ kotlin {
         minSdk = 26
         namespace = "com.twugteam.admin.smartstep.composeapp"
         experimentalProperties["android.experimental.kmp.enableAndroidResources"] = true
+
+        androidResources {
+            enable = true
+        }
+
     }
+
     listOf(
         iosArm64(),
         iosSimulatorArm64()
@@ -33,17 +44,20 @@ kotlin {
 
     sourceSets {
         androidMain.dependencies {
-            implementation(compose.preview)
+            implementation(libs.androidx.activity.compose)
+            implementation(libs.jetbrains.compose.uiTooling)
 
         }
         commonMain.dependencies {
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.ui)
-            implementation(compose.preview)
-            implementation(compose.components.resources)
-            implementation(compose.components.uiToolingPreview)
+            implementation(libs.jetbrains.compose.runtime)
+            implementation(libs.jetbrains.compose.foundation)
+            implementation(libs.jetbrains.compose.material3)
+            implementation(libs.jetbrains.compose.ui)
+            implementation(libs.jetbrains.compose.uiToolingPreview)
+            implementation(libs.jetbrains.compose.components.resources)
+
+            implementation(libs.jetbrains.lifecycle.viewmodel.compose)
+            implementation(libs.jetbrains.lifecycle.runtime.compose)
 
         }
 
@@ -55,11 +69,36 @@ kotlin {
 }
 
 dependencies {
-    ksp(libs.androidx.room.compiler)
+    kspAndroid(libs.androidx.room.compiler)
 }
 
 room {
     schemaDirectory("$projectDir/schema")
+}
+
+buildkonfig {
+    packageName = "com.twugteam.admin.smartstep"
+    val apiKey = gradleLocalProperties(rootDir, rootProject.providers)
+        .getProperty("API_KEY")
+        ?: throw IllegalStateException(
+            "Missing API_KEY property in local.properties"
+        )
+    defaultConfigs {
+        buildConfigField(Type.STRING, "API_KEY", apiKey)
+    }
+
+    defaultConfigs("dev") {
+        buildConfigField(Type.STRING, "API_KEY", apiKey)
+    }
+
+    defaultConfigs("testing") {
+        buildConfigField(Type.STRING, "API_KEY", apiKey)
+    }
+
+}
+
+compose.resources {
+    packageOfResClass = "com.twugteam.admin.smartstep"
 }
 
 compose.desktop {

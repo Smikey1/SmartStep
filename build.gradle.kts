@@ -15,4 +15,5 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.room) apply false
     alias(libs.plugins.google.services) apply false
+    alias(libs.plugins.buildkonfig) apply false
 }
